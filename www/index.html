@@ -28,6 +28,8 @@
       padding: 20px;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
       align-self: flex-start;
+      position: relative;
+      overflow: hidden;
     }
 
     /* Экран-обложка */
@@ -51,7 +53,7 @@
       color: #0f172a;
     }
 
-    .gif-box {
+    .media-box {
       width: 100%;
       max-width: 360px;
       border-radius: 16px;
@@ -66,15 +68,15 @@
       cursor: pointer;
     }
 
-    .gif-box img,
-    .gif-box canvas {
+    .media-box video {
       display: block;
-      max-width: 100%;
-      height: auto;
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
       border-radius: 10px;
     }
 
-    .gif-fallback {
+    .media-fallback {
       font-size: 14px;
       font-weight: 600;
       color: #64748b;
@@ -109,14 +111,35 @@
       transform: translateY(0);
     }
 
-    /* Рабочий экран */
+    /* Рабочий экран с фоном bg.jpg */
     .game-screen {
       display: none;
       padding-bottom: 48px;
+      position: relative;
+      border-radius: 16px;
     }
 
     .game-screen.active {
       display: block;
+    }
+
+    .game-screen::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(243, 246, 251, 0.82), rgba(243, 246, 251, 0.88)),
+        url("bg.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .game-screen > * {
+      position: relative;
+      z-index: 1;
     }
 
     .header {
@@ -125,8 +148,10 @@
       align-items: center;
       gap: 12px;
       margin-bottom: 14px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
       flex-wrap: wrap;
     }
 
@@ -171,8 +196,12 @@
     .mode-subtitle {
       font-size: 13px;
       font-weight: 700;
-      color: #475569;
+      color: #334155;
       margin-bottom: 14px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #e2e8f0;
     }
 
     .stats {
@@ -318,7 +347,7 @@
       border: 2px solid #e2e8f0;
       border-radius: 16px;
       padding: 14px 16px;
-      background: #ffffff;
+      background: rgba(255, 255, 255, 0.95);
       scroll-margin-top: 24px;
       scroll-margin-bottom: 140px;
       transition: border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
@@ -326,30 +355,30 @@
 
     .card.active {
       border-color: #3b82f6;
-      background: #f8fbff;
+      background: rgba(248, 251, 255, 0.97);
       box-shadow: 0 4px 14px rgba(59, 130, 246, 0.12);
     }
 
     .card.locked {
-      background: #f8fafc;
+      background: rgba(248, 250, 252, 0.94);
       border-color: #cbd5e1;
     }
 
     .card.preview {
       border-style: dashed;
       border-color: #cbd5e1;
-      background: #fafafa;
-      opacity: 0.78;
+      background: rgba(250, 250, 250, 0.88);
+      opacity: 0.85;
     }
 
     .card.correct {
       border-color: #16a34a;
-      background: #f0fdf4;
+      background: rgba(240, 253, 244, 0.96);
     }
 
     .card.wrong {
       border-color: #dc2626;
-      background: #fef2f2;
+      background: rgba(254, 242, 242, 0.96);
     }
 
     .card-top {
@@ -546,7 +575,7 @@
       margin-top: 16px;
       padding: 16px;
       border-radius: 16px;
-      background: #eff6ff;
+      background: rgba(239, 246, 255, 0.96);
       border: 1px solid #bfdbfe;
       display: none;
       scroll-margin-bottom: 120px;
@@ -605,10 +634,8 @@
     <section class="intro-screen" id="introScreen">
       <h1 class="intro-title">Математический тренажёр Мирона</h1>
 
-      <audio id="introAudio" src="intro.mp3" preload="auto" playsinline></audio>
-
-      <div class="gif-box" id="gifBox">
-        <img id="coverGif" src="cover.gif" alt="Заставка тренажёра Мирона" />
+      <div class="media-box" id="introMediaBox">
+        <video id="coverVideo" src="cover.mp4" autoplay muted playsinline preload="auto"></video>
       </div>
 
       <div class="reveal-stage" id="introSettingsStage">
@@ -676,13 +703,12 @@
     (function () {
       const CHILD_NAME = "Мирон";
       const TOTAL_PROBLEMS = 12;
-      const GIF_DURATION_MS = 3000;
-      const INTRO_AUDIO_DELAY_MS = 500;
+      const INTRO_REVEAL_MS = 3000;
       const START_BTN_DELAY_MS = 350;
 
-      // Вставь сюда один или несколько ключей Web3Forms, например:
-      // const WEB3FORMS_ACCESS_KEYS = ["ключ_мамы", "ключ_папы"];
-      const WEB3FORMS_ACCESS_KEYS = ["cb63de8b-d152-4e41-9dae-9c9c3350f29f"];
+      // При необходимости можно добавить второй ключ через запятую:
+      // const WEB3FORMS_ACCESS_KEYS = ["9e208f76-f04a-4b1c-be17-e8d33b29d5f7", "второй_ключ"];
+      const WEB3FORMS_ACCESS_KEYS = ["9e208f76-f04a-4b1c-be17-e8d33b29d5f7"];
       const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
       const REPORT_TIMEOUT_MS = 12000;
 
@@ -710,9 +736,8 @@
       let selectedBlock = "problems";
       let selectedOps = ["+", "-"];
       let hasChosenOnIntro = false;
-      let gifLoadFailed = false;
-      let introAudioPlayed = false;
-      let introAudioTimer = null;
+      let videoLoadFailed = false;
+      let introRevealTimer = null;
 
       let problems = [];
       let answers = [];
@@ -728,9 +753,8 @@
       let elapsedSeconds = 0;
 
       const introScreen = document.getElementById("introScreen");
-      const introAudio = document.getElementById("introAudio");
-      const gifBox = document.getElementById("gifBox");
-      const coverGif = document.getElementById("coverGif");
+      const introMediaBox = document.getElementById("introMediaBox");
+      const coverVideo = document.getElementById("coverVideo");
       const introSettingsStage = document.getElementById("introSettingsStage");
       const startBtnStage = document.getElementById("startBtnStage");
       const startBtn = document.getElementById("startBtn");
@@ -778,96 +802,33 @@
         }
       }
 
-      function clearIntroAudioTimer() {
-        if (introAudioTimer) {
-          clearTimeout(introAudioTimer);
-          introAudioTimer = null;
-        }
+      if (coverVideo) {
+        coverVideo.addEventListener("error", function () {
+          videoLoadFailed = true;
+          introMediaBox.innerHTML = '<div class="media-fallback">Видео cover.mp4 не найдено в www/cover.mp4</div>';
+        });
       }
 
-      function playIntroAudioOnce() {
-        if (!introAudio || introAudioPlayed) return;
+      function handleIntroTap() {
+        if (!coverVideo || videoLoadFailed) return;
         try {
-          introAudio.loop = false;
-          introAudio.volume = 1;
-          const playPromise = introAudio.play();
-          if (playPromise && typeof playPromise.then === "function") {
-            playPromise.then(function () {
-              introAudioPlayed = true;
-              unbindIntroAudioUnlock();
-            }).catch(function () {});
-          } else {
-            introAudioPlayed = true;
-            unbindIntroAudioUnlock();
+          if (coverVideo.paused) {
+            coverVideo.play().catch(function () {});
+          } else if (coverVideo.muted) {
+            coverVideo.muted = false;
+            coverVideo.volume = 1;
           }
         } catch (e) {}
       }
 
-      function scheduleIntroAudioStart() {
-        clearIntroAudioTimer();
-        if (!introAudio || introAudioPlayed) return;
-
-        introAudioTimer = setTimeout(function () {
-          introAudioTimer = null;
-          if (!introScreen || introScreen.classList.contains("hidden")) return;
-          playIntroAudioOnce();
-        }, INTRO_AUDIO_DELAY_MS);
-      }
-
-      function handleIntroTapUnlock() {
-        if (!introScreen || introScreen.classList.contains("hidden")) {
-          clearIntroAudioTimer();
-          unbindIntroAudioUnlock();
-          return;
+      function pauseIntroVideo() {
+        if (introRevealTimer) {
+          clearTimeout(introRevealTimer);
+          introRevealTimer = null;
         }
-        clearIntroAudioTimer();
-        playIntroAudioOnce();
-      }
-
-      function bindIntroAudioUnlock() {
-        document.addEventListener("pointerdown", handleIntroTapUnlock, true);
-        document.addEventListener("touchstart", handleIntroTapUnlock, true);
-        document.addEventListener("click", handleIntroTapUnlock, true);
-      }
-
-      function unbindIntroAudioUnlock() {
-        document.removeEventListener("pointerdown", handleIntroTapUnlock, true);
-        document.removeEventListener("touchstart", handleIntroTapUnlock, true);
-        document.removeEventListener("click", handleIntroTapUnlock, true);
-      }
-
-      function stopIntroAudio() {
-        clearIntroAudioTimer();
-        unbindIntroAudioUnlock();
-        if (!introAudio) return;
+        if (!coverVideo || videoLoadFailed) return;
         try {
-          introAudio.pause();
-          introAudio.currentTime = 0;
-        } catch (e) {}
-      }
-
-      if (coverGif) {
-        coverGif.addEventListener("error", function () {
-          gifLoadFailed = true;
-          gifBox.innerHTML = '<div class="gif-fallback">Анимация cover.gif не найдена в www/cover.gif</div>';
-        });
-      }
-
-      function freezeGifAtCurrentFrame() {
-        if (gifLoadFailed || !coverGif || !coverGif.complete) return;
-        const w = coverGif.naturalWidth || coverGif.width;
-        const h = coverGif.naturalHeight || coverGif.height;
-        if (!w || !h) return;
-
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return;
-          ctx.drawImage(coverGif, 0, 0, w, h);
-          gifBox.innerHTML = "";
-          gifBox.appendChild(canvas);
+          coverVideo.pause();
         } catch (e) {}
       }
 
@@ -924,17 +885,18 @@
       }
 
       function startIntroSequence() {
-        bindIntroAudioUnlock();
-        scheduleIntroAudioStart();
-        setTimeout(function () {
-          freezeGifAtCurrentFrame();
+        if (coverVideo && !videoLoadFailed) {
+          coverVideo.play().catch(function () {});
+        }
+        introRevealTimer = setTimeout(function () {
+          pauseIntroVideo();
           introSettingsStage.classList.add("visible");
           showStartButtonAfterChoice();
-        }, GIF_DURATION_MS);
+        }, INTRO_REVEAL_MS);
       }
 
       function enterGameFromIntro() {
-        stopIntroAudio();
+        pauseIntroVideo();
         introScreen.classList.add("hidden");
         gameScreen.classList.add("active");
         resetGame();
@@ -1747,6 +1709,8 @@
         syncIntroSettingsUI();
         showStartButtonAfterChoice();
       }
+
+      introMediaBox.addEventListener("click", handleIntroTap);
 
       introGradeSelect.addEventListener("change", function (e) {
         onGradeChanged(e.target.value);
