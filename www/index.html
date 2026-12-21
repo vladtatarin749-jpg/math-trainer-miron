@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Математический тренажёр Мирона</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f3f6fb;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      align-self: flex-start;
+    }
+
+    /* Экран-обложка */
+    .intro-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      padding: 8px 0 4px;
+    }
+
+    .intro-screen.hidden {
+      display: none;
+    }
+
+    .intro-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .gif-box {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #f1f5f9;
+      border: 2px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 160px;
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    .gif-box img,
+    .gif-box canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+    }
+
+    .gif-fallback {
+      font-size: 14px;
+      font-weight: 600;
+      color: #64748b;
+      padding: 16px;
+    }
+
+    .reveal-stage {
+      width: 100%;
+      display: none;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .reveal-stage.visible {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .start-stage {
+      width: 100%;
+      display: none;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .start-stage.visible {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Рабочий экран */
+    .game-screen {
+      display: none;
+      padding-bottom: 48px;
+    }
+
+    .game-screen.active {
+      display: block;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .home-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      flex-shrink: 0;
+    }
+
+    .home-btn:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    .home-btn:active {
+      transform: scale(0.96);
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .mode-subtitle {
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 14px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .badge {
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .timer-badge {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .settings-panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .settings-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .settings-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .grade-select {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .blocks-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 440px) {
+      .blocks-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .block-btn {
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      line-height: 1.25;
+    }
+
+    .block-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2);
+    }
+
+    .ops-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .op-btn {
+      min-width: 44px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .op-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .grade-desc {
+      font-size: 12px;
+      color: #64748b;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px 16px;
+      background: #ffffff;
+      scroll-margin-top: 24px;
+      scroll-margin-bottom: 140px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .card.active {
+      border-color: #3b82f6;
+      background: #f8fbff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.12);
+    }
+
+    .card.locked {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .card.preview {
+      border-style: dashed;
+      border-color: #cbd5e1;
+      background: #fafafa;
+      opacity: 0.78;
+    }
+
+    .card.correct {
+      border-color: #16a34a;
+      background: #f0fdf4;
+    }
+
+    .card.wrong {
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .problem-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .problem-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .expression {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 22px;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+
+    .cmp-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      height: 38px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 2px dashed #94a3b8;
+      background: #ffffff;
+      color: #1d4ed8;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .cmp-slot.filled {
+      border-style: solid;
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+
+    .cmp-choices {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cmp-btn {
+      min-width: 54px;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cmp-btn:hover:not(:disabled) {
+      border-color: #3b82f6;
+      background: #eff6ff;
+    }
+
+    .cmp-btn.selected {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .cmp-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: #eef2f6;
+      color: #334155;
+      font-size: 22px;
+    }
+
+    .slot.empty {
+      background: #e2e8f0;
+      color: transparent;
+    }
+
+    .answer-input {
+      width: 118px;
+      height: 46px;
+      border: 2px solid #94a3b8;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+    }
+
+    .answer-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .answer-input:disabled {
+      background: #e2e8f0;
+      color: #334155;
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .step-hint {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+
+    .expected-hint {
+      font-size: 14px;
+      font-weight: 700;
+      color: #15803d;
+      margin-top: 8px;
+    }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-margin-bottom: 120px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .btn-start {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-check {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .btn-check:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .btn-restart {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .result-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      display: none;
+      scroll-margin-bottom: 120px;
+    }
+
+    .result-box.visible {
+      display: block;
+    }
+
+    .result-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 6px 0;
+      color: #1e3a8a;
+    }
+
+    .result-text {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #1e293b;
+    }
+
+    .report-status {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.35;
+      display: none;
+    }
+
+    .report-status[data-state="loading"],
+    .report-status[data-state="info"] {
+      display: block;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .report-status[data-state="success"] {
+      display: block;
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .report-status[data-state="error"] {
+      display: block;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="intro-screen" id="introScreen">
+      <h1 class="intro-title">Математический тренажёр Мирона</h1>
+
+      <audio id="introAudio" src="intro.mp3" preload="auto" playsinline></audio>
+
+      <div class="gif-box" id="gifBox">
+        <img id="coverGif" src="cover.gif" alt="Заставка тренажёра Мирона" />
+      </div>
+
+      <div class="reveal-stage" id="introSettingsStage">
+        <div class="settings-panel">
+          <div class="settings-row">
+            <label class="settings-label" for="introGradeSelect">Класс:</label>
+            <select class="grade-select" id="introGradeSelect"></select>
+          </div>
+
+          <div class="settings-col">
+            <span class="settings-label">Блок заданий (12 штук):</span>
+            <div class="blocks-grid" id="introBlocksGroup">
+              <button type="button" class="block-btn" data-block="problems">1. Примеры</button>
+              <button type="button" class="block-btn" data-block="compare">2. Сравнение (&lt;, &gt;, =)</button>
+              <button type="button" class="block-btn" data-block="equations">3. Уравнения (X)</button>
+            </div>
+          </div>
+
+          <div class="settings-row" id="introOpsRow">
+            <span class="settings-label">Действия:</span>
+            <div class="ops-group" id="introOpsGroup">
+              <button type="button" class="op-btn" data-op="+">+</button>
+              <button type="button" class="op-btn" data-op="-">−</button>
+              <button type="button" class="op-btn" data-op="*">×</button>
+              <button type="button" class="op-btn" data-op="/">÷</button>
+            </div>
+          </div>
+
+          <p class="grade-desc" id="introGradeDesc"></p>
+        </div>
+      </div>
+
+      <div class="start-stage" id="startBtnStage">
+        <button type="button" class="btn btn-start" id="startBtn">Начать</button>
+      </div>
+    </section>
+
+    <section class="game-screen" id="gameScreen">
+      <div class="header">
+        <div class="header-left">
+          <button type="button" class="home-btn" id="homeBtn" title="В главное меню" aria-label="В главное меню">🏠</button>
+          <h1 class="title">Тренажёр — Мирон</h1>
+        </div>
+        <div class="stats">
+          <div class="badge" id="progressBadge">Задание 1 из 12</div>
+          <div class="timer-badge" id="timerBadge">00:00</div>
+        </div>
+      </div>
+
+      <div class="mode-subtitle" id="modeSubtitle"></div>
+
+      <div class="cards" id="cardsContainer"></div>
+
+      <div class="actions" id="actionsContainer"></div>
+
+      <div class="result-box" id="resultBox">
+        <p class="result-title" id="resultTitle"></p>
+        <p class="result-text" id="resultText"></p>
+        <div id="reportStatus" class="report-status" data-state="idle" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const CHILD_NAME = "Мирон";
+      const TOTAL_PROBLEMS = 12;
+      const GIF_DURATION_MS = 3000;
+      const INTRO_AUDIO_DELAY_MS = 500;
+      const START_BTN_DELAY_MS = 350;
+
+      // Вставь сюда один или несколько ключей Web3Forms, например:
+      // const WEB3FORMS_ACCESS_KEYS = ["ключ_мамы", "ключ_папы"];
+      const WEB3FORMS_ACCESS_KEYS = ["cb63de8b-d152-4e41-9dae-9c9c3350f29f"];
+      const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+      const REPORT_TIMEOUT_MS = 12000;
+
+      const BLOCK_LABELS = {
+        problems: "Примеры",
+        compare: "Сравнение (<, >, =)",
+        equations: "Уравнения (X)"
+      };
+
+      const GRADE_CONFIGS = {
+        1:  { label: "1 класс",  addSubMax: 20,   mulMaxA: 5,  mulMaxB: 5,  divQuotMax: 5,  defaultOps: ["+", "-"],           desc: "Сложение и вычитание в пределах 20." },
+        2:  { label: "2 класс",  addSubMax: 100,  mulMaxA: 10, mulMaxB: 5,  divQuotMax: 5,  defaultOps: ["+", "-"],           desc: "Сложение и вычитание до 100." },
+        3:  { label: "3 класс",  addSubMax: 100,  mulMaxA: 10, mulMaxB: 10, divQuotMax: 10, defaultOps: ["+", "-", "*", "/"], desc: "Числа до 100, таблица умножения и деление нацело." },
+        4:  { label: "4 класс",  addSubMax: 999,  mulMaxA: 20, mulMaxB: 12, divQuotMax: 12, defaultOps: ["+", "-", "*", "/"], desc: "Числа до 999, умножение и деление нацело." },
+        5:  { label: "5 класс",  addSubMax: 1500, mulMaxA: 30, mulMaxB: 15, divQuotMax: 20, defaultOps: ["+", "-", "*", "/"], desc: "Уверенный счёт до 1500, умножение и деление нацело." },
+        6:  { label: "6 класс",  addSubMax: 2500, mulMaxA: 50, mulMaxB: 20, divQuotMax: 25, defaultOps: ["+", "-", "*", "/"], desc: "Счёт до 2500 и быстрые вычисления с четырьмя действиями." },
+        7:  { label: "7 класс",  addSubMax: 4000, mulMaxA: 80, mulMaxB: 25, divQuotMax: 35, defaultOps: ["+", "-", "*", "/"], desc: "Повышенный темп и крупные числа до 4000." },
+        8:  { label: "8 класс",  addSubMax: 6000, mulMaxA: 100,mulMaxB: 30, divQuotMax: 50, defaultOps: ["+", "-", "*", "/"], desc: "Крупные числа до 6000 и тренировка скорости устного счёта." },
+        9:  { label: "9 класс",  addSubMax: 8000, mulMaxA: 120,mulMaxB: 40, divQuotMax: 60, defaultOps: ["+", "-", "*", "/"], desc: "Числа до 8000, сложные комбинации действий на время." },
+        10: { label: "10 класс", addSubMax: 9999, mulMaxA: 150,mulMaxB: 50, divQuotMax: 80, defaultOps: ["+", "-", "*", "/"], desc: "Высокий уровень: числа до 9999 и быстрый пересчёт." },
+        11: { label: "11 класс", addSubMax: 9999, mulMaxA: 200,mulMaxB: 60, divQuotMax: 100,defaultOps: ["+", "-", "*", "/"], desc: "Максимальная тренировка внимания и скорости счёта." }
+      };
+
+      let selectedGrade = 1;
+      let selectedBlock = "problems";
+      let selectedOps = ["+", "-"];
+      let hasChosenOnIntro = false;
+      let gifLoadFailed = false;
+      let introAudioPlayed = false;
+      let introAudioTimer = null;
+
+      let problems = [];
+      let answers = [];
+      let lockedSteps = [];
+      let currentStep = 0;
+      let isChecked = false;
+      let isAdvancing = false;
+      let reportSentForSession = false;
+      let isSendingReport = false;
+
+      let timerStarted = false;
+      let timerInterval = null;
+      let elapsedSeconds = 0;
+
+      const introScreen = document.getElementById("introScreen");
+      const introAudio = document.getElementById("introAudio");
+      const gifBox = document.getElementById("gifBox");
+      const coverGif = document.getElementById("coverGif");
+      const introSettingsStage = document.getElementById("introSettingsStage");
+      const startBtnStage = document.getElementById("startBtnStage");
+      const startBtn = document.getElementById("startBtn");
+      const gameScreen = document.getElementById("gameScreen");
+      const homeBtn = document.getElementById("homeBtn");
+
+      const introGradeSelect = document.getElementById("introGradeSelect");
+      const introBlocksGroup = document.getElementById("introBlocksGroup");
+      const introOpsGroup = document.getElementById("introOpsGroup");
+      const introGradeDesc = document.getElementById("introGradeDesc");
+
+      const modeSubtitle = document.getElementById("modeSubtitle");
+      const cardsContainer = document.getElementById("cardsContainer");
+      const actionsContainer = document.getElementById("actionsContainer");
+      const progressBadge = document.getElementById("progressBadge");
+      const timerBadge = document.getElementById("timerBadge");
+      const resultBox = document.getElementById("resultBox");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultText = document.getElementById("resultText");
+      const reportStatus = document.getElementById("reportStatus");
+
+      function setReportStatus(text, state) {
+        if (!reportStatus) return;
+        reportStatus.textContent = text || "";
+        reportStatus.dataset.state = state || "idle";
+      }
+
+      function sleep(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const controller = new AbortController();
+        const timerId = setTimeout(function () {
+          controller.abort();
+        }, timeoutMs || REPORT_TIMEOUT_MS);
+        try {
+          return await fetch(url, Object.assign({}, options, {
+            signal: controller.signal
+          }));
+        } finally {
+          clearTimeout(timerId);
+        }
+      }
+
+      function clearIntroAudioTimer() {
+        if (introAudioTimer) {
+          clearTimeout(introAudioTimer);
+          introAudioTimer = null;
+        }
+      }
+
+      function playIntroAudioOnce() {
+        if (!introAudio || introAudioPlayed) return;
+        try {
+          introAudio.loop = false;
+          introAudio.volume = 1;
+          const playPromise = introAudio.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise.then(function () {
+              introAudioPlayed = true;
+              unbindIntroAudioUnlock();
+            }).catch(function () {});
+          } else {
+            introAudioPlayed = true;
+            unbindIntroAudioUnlock();
+          }
+        } catch (e) {}
+      }
+
+      function scheduleIntroAudioStart() {
+        clearIntroAudioTimer();
+        if (!introAudio || introAudioPlayed) return;
+
+        introAudioTimer = setTimeout(function () {
+          introAudioTimer = null;
+          if (!introScreen || introScreen.classList.contains("hidden")) return;
+          playIntroAudioOnce();
+        }, INTRO_AUDIO_DELAY_MS);
+      }
+
+      function handleIntroTapUnlock() {
+        if (!introScreen || introScreen.classList.contains("hidden")) {
+          clearIntroAudioTimer();
+          unbindIntroAudioUnlock();
+          return;
+        }
+        clearIntroAudioTimer();
+        playIntroAudioOnce();
+      }
+
+      function bindIntroAudioUnlock() {
+        document.addEventListener("pointerdown", handleIntroTapUnlock, true);
+        document.addEventListener("touchstart", handleIntroTapUnlock, true);
+        document.addEventListener("click", handleIntroTapUnlock, true);
+      }
+
+      function unbindIntroAudioUnlock() {
+        document.removeEventListener("pointerdown", handleIntroTapUnlock, true);
+        document.removeEventListener("touchstart", handleIntroTapUnlock, true);
+        document.removeEventListener("click", handleIntroTapUnlock, true);
+      }
+
+      function stopIntroAudio() {
+        clearIntroAudioTimer();
+        unbindIntroAudioUnlock();
+        if (!introAudio) return;
+        try {
+          introAudio.pause();
+          introAudio.currentTime = 0;
+        } catch (e) {}
+      }
+
+      if (coverGif) {
+        coverGif.addEventListener("error", function () {
+          gifLoadFailed = true;
+          gifBox.innerHTML = '<div class="gif-fallback">Анимация cover.gif не найдена в www/cover.gif</div>';
+        });
+      }
+
+      function freezeGifAtCurrentFrame() {
+        if (gifLoadFailed || !coverGif || !coverGif.complete) return;
+        const w = coverGif.naturalWidth || coverGif.width;
+        const h = coverGif.naturalHeight || coverGif.height;
+        if (!w || !h) return;
+
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return;
+          ctx.drawImage(coverGif, 0, 0, w, h);
+          gifBox.innerHTML = "";
+          gifBox.appendChild(canvas);
+        } catch (e) {}
+      }
+
+      function initGradeSelect() {
+        introGradeSelect.innerHTML = "";
+        for (let g = 1; g <= 11; g++) {
+          const option = document.createElement("option");
+          option.value = String(g);
+          option.textContent = GRADE_CONFIGS[g].label;
+          introGradeSelect.appendChild(option);
+        }
+        introGradeSelect.value = String(selectedGrade);
+      }
+
+      function syncIntroSettingsUI() {
+        introGradeSelect.value = String(selectedGrade);
+
+        const blockButtons = introBlocksGroup.querySelectorAll(".block-btn");
+        blockButtons.forEach(function (btn) {
+          if (btn.getAttribute("data-block") === selectedBlock) {
+            btn.classList.add("active");
+          } else {
+            btn.classList.remove("active");
+          }
+        });
+
+        const opButtons = introOpsGroup.querySelectorAll(".op-btn");
+        opButtons.forEach(function (btn) {
+          btn.disabled = false;
+          if (selectedOps.indexOf(btn.getAttribute("data-op")) !== -1) {
+            btn.classList.add("active");
+          } else {
+            btn.classList.remove("active");
+          }
+        });
+
+        const baseDesc = GRADE_CONFIGS[selectedGrade].desc;
+        if (selectedBlock === "problems") {
+          introGradeDesc.textContent = baseDesc;
+        } else if (selectedBlock === "compare") {
+          introGradeDesc.textContent = "Расстановка знаков <, >, = с учётом выбранных действий и уровня (" + baseDesc.toLowerCase() + ")";
+        } else {
+          introGradeDesc.textContent = "Поиск неизвестного X с учётом выбранных действий и уровня (" + baseDesc.toLowerCase() + ")";
+        }
+      }
+
+      function showStartButtonAfterChoice() {
+        hasChosenOnIntro = true;
+        setTimeout(function () {
+          if (hasChosenOnIntro) {
+            startBtnStage.classList.add("visible");
+          }
+        }, START_BTN_DELAY_MS);
+      }
+
+      function startIntroSequence() {
+        bindIntroAudioUnlock();
+        scheduleIntroAudioStart();
+        setTimeout(function () {
+          freezeGifAtCurrentFrame();
+          introSettingsStage.classList.add("visible");
+          showStartButtonAfterChoice();
+        }, GIF_DURATION_MS);
+      }
+
+      function enterGameFromIntro() {
+        stopIntroAudio();
+        introScreen.classList.add("hidden");
+        gameScreen.classList.add("active");
+        resetGame();
+      }
+
+      function returnToIntroMenu() {
+        resetGame();
+        gameScreen.classList.remove("active");
+        introScreen.classList.remove("hidden");
+        introSettingsStage.classList.add("visible");
+        startBtnStage.classList.add("visible");
+        syncIntroSettingsUI();
+        try {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (e) {
+          window.scrollTo(0, 0);
+        }
+      }
+
+      function opSymbol(op) {
+        if (op === "+") return "+";
+        if (op === "-") return "−";
+        if (op === "*") return "×";
+        if (op === "/") return "÷";
+        return op;
+      }
+
+      function randomInt(min, max) {
+        const low = Math.min(min, max);
+        const high = Math.max(min, max);
+        return Math.floor(Math.random() * (high - low + 1)) + low;
+      }
+
+      function getActiveOps() {
+        return selectedOps.length > 0 ? selectedOps : ["+"];
+      }
+
+      function getGradeScale(grade) {
+        if (grade === 1) return { numMax: 18, exprMax: 20, factorMax: 5, coeffMax: 2 };
+        if (grade === 2) return { numMax: 90, exprMax: 100, factorMax: 6, coeffMax: 3 };
+        if (grade === 3) return { numMax: 100, exprMax: 100, factorMax: 10, coeffMax: 4 };
+        if (grade === 4) return { numMax: 500, exprMax: 999, factorMax: 12, coeffMax: 5 };
+        if (grade <= 6) return { numMax: 1200, exprMax: 2000, factorMax: 18, coeffMax: 8 };
+        if (grade <= 8) return { numMax: 3000, exprMax: 5000, factorMax: 25, coeffMax: 12 };
+        return { numMax: 7000, exprMax: 9999, factorMax: 35, coeffMax: 15 };
+      }
+
+      function generateArithmeticProblem() {
+        const cfg = GRADE_CONFIGS[selectedGrade];
+        const ops = getActiveOps();
+        const op = ops[randomInt(0, ops.length - 1)];
+
+        if (op === "+") {
+          const a = randomInt(1, cfg.addSubMax);
+          const b = randomInt(1, cfg.addSubMax);
+          return {
+            type: "problems",
+            leftHtml: "<span>" + a + "</span><span>+</span><span>" + b + "</span><span>=</span>",
+            answer: a + b
+          };
+        }
+
+        if (op === "-") {
+          const a = randomInt(1, cfg.addSubMax);
+          const b = randomInt(1, a);
+          return {
+            type: "problems",
+            leftHtml: "<span>" + a + "</span><span>−</span><span>" + b + "</span><span>=</span>",
+            answer: a - b
+          };
+        }
+
+        if (op === "*") {
+          const a = randomInt(2, cfg.mulMaxA);
+          const b = randomInt(2, cfg.mulMaxB);
+          return {
+            type: "problems",
+            leftHtml: "<span>" + a + "</span><span>×</span><span>" + b + "</span><span>=</span>",
+            answer: a * b
+          };
+        }
+
+        const divisor = randomInt(2, cfg.mulMaxB);
+        const quotient = randomInt(1, cfg.divQuotMax);
+        const dividend = divisor * quotient;
+        return {
+          type: "problems",
+          leftHtml: "<span>" + dividend + "</span><span>÷</span><span>" + divisor + "</span><span>=</span>",
+          answer: quotient
+        };
+      }
+
+      function buildSideWithOps(grade, ops, allowLiteral) {
+        const scale = getGradeScale(grade);
+        const op = ops[randomInt(0, ops.length - 1)];
+
+        if (allowLiteral && randomInt(1, 4) === 1) {
+          const val = randomInt(1, scale.numMax);
+          return { text: String(val), value: val };
+        }
+
+        if (op === "+") {
+          const half = Math.max(2, Math.floor(scale.exprMax / 2));
+          const a = randomInt(1, half);
+          const b = randomInt(1, Math.max(1, scale.exprMax - a));
+          return { text: a + " + " + b, value: a + b };
+        }
+
+        if (op === "-") {
+          const a = randomInt(2, scale.exprMax);
+          const b = randomInt(1, a);
+          return { text: a + " − " + b, value: a - b };
+        }
+
+        if (op === "*") {
+          const a = randomInt(2, scale.factorMax);
+          const b = randomInt(2, scale.factorMax);
+          return { text: a + " × " + b, value: a * b };
+        }
+
+        const d = randomInt(2, scale.factorMax);
+        const q = randomInt(1, scale.factorMax);
+        return { text: (d * q) + " ÷ " + d, value: q };
+      }
+
+      function generateCompareProblem(index) {
+        const ops = getActiveOps();
+        const forceEqual = (index % 4 === 3);
+        const twoSidedExpressions = selectedGrade >= 2 && (index % 2 === 1 || selectedGrade >= 4);
+
+        let leftSide = buildSideWithOps(selectedGrade, ops, true);
+        let rightSide = twoSidedExpressions
+          ? buildSideWithOps(selectedGrade, ops, true)
+          : (function () {
+              const scale = getGradeScale(selectedGrade);
+              const val = randomInt(1, scale.exprMax);
+              return { text: String(val), value: val };
+            })();
+
+        if (forceEqual && leftSide.value !== rightSide.value) {
+          if (!twoSidedExpressions) {
+            rightSide = { text: String(leftSide.value), value: leftSide.value };
+          } else {
+            const targetVal = leftSide.value;
+            if (ops.indexOf("*") !== -1 && targetVal >= 4 && targetVal <= scaleFactorLimit(selectedGrade)) {
+              const pair = findFactorPair(targetVal, getGradeScale(selectedGrade).factorMax);
+              if (pair) {
+                rightSide = { text: pair[0] + " × " + pair[1], value: targetVal };
+              }
+            }
+            if (rightSide.value !== targetVal) {
+              const a = Math.max(1, Math.floor(targetVal / 2));
+              const b = Math.max(1, targetVal - a);
+              rightSide = { text: a + " + " + b, value: a + b };
+            }
+          }
+        }
+
+        let answer = "=";
+        if (leftSide.value < rightSide.value) answer = "<";
+        else if (leftSide.value > rightSide.value) answer = ">";
+
+        return {
+          type: "compare",
+          leftText: leftSide.text,
+          rightText: rightSide.text,
+          answer: answer
+        };
+      }
+
+      function scaleFactorLimit(grade) {
+        const maxF = getGradeScale(grade).factorMax;
+        return maxF * maxF;
+      }
+
+      function findFactorPair(target, maxFactor) {
+        const limit = Math.min(maxFactor, Math.floor(Math.sqrt(target)));
+        for (let d = 2; d <= limit; d++) {
+          if (target % d === 0) {
+            const q = target / d;
+            if (q <= maxFactor) {
+              return [d, q];
+            }
+          }
+        }
+        return null;
+      }
+
+      function generateEquationProblem(index) {
+        const scale = getGradeScale(selectedGrade);
+        const ops = getActiveOps();
+        const op = ops[randomInt(0, ops.length - 1)];
+
+        if (selectedGrade >= 5 && index % 2 === 1 && (op === "+" || op === "-" || op === "*")) {
+          const x = randomInt(2, Math.min(50, scale.factorMax * 2));
+          const k = randomInt(2, scale.coeffMax);
+          const b = randomInt(1, Math.max(5, Math.floor(scale.exprMax / 4)));
+          const total = k * x + b;
+
+          if (op === "+") {
+            return {
+              type: "equations",
+              eqText: k + "x + " + b + " = " + total,
+              answer: x
+            };
+          }
+          if (op === "-") {
+            return {
+              type: "equations",
+              eqText: total + " − " + k + "x = " + b,
+              answer: x
+            };
+          }
+          return {
+            type: "equations",
+            eqText: k + "x + " + b + " = " + total,
+            answer: x
+          };
+        }
+
+        if (op === "+") {
+          const x = randomInt(1, Math.max(5, Math.floor(scale.exprMax / 2)));
+          const a = randomInt(1, Math.max(5, scale.exprMax - x));
+          const sum = x + a;
+          if (randomInt(0, 1) === 0) {
+            return { type: "equations", eqText: "x + " + a + " = " + sum, answer: x };
+          }
+          return { type: "equations", eqText: a + " + x = " + sum, answer: x };
+        }
+
+        if (op === "-") {
+          const x = randomInt(1, Math.max(5, Math.floor(scale.exprMax / 2)));
+          const b = randomInt(1, Math.max(5, Math.floor(scale.exprMax / 2)));
+          if (randomInt(0, 1) === 0) {
+            const total = x + b;
+            return { type: "equations", eqText: "x − " + b + " = " + x, answer: total };
+          }
+          const start = x + b;
+          return { type: "equations", eqText: start + " − x = " + b, answer: x };
+        }
+
+        if (op === "*") {
+          const x = randomInt(2, scale.factorMax);
+          const a = randomInt(2, scale.factorMax);
+          const prod = x * a;
+          if (randomInt(0, 1) === 0) {
+            return { type: "equations", eqText: a + " · x = " + prod, answer: x };
+          }
+          return { type: "equations", eqText: "x · " + a + " = " + prod, answer: x };
+        }
+
+        const x = randomInt(2, scale.factorMax);
+        const q = randomInt(1, scale.factorMax);
+        const dividend = x * q;
+        if (randomInt(0, 1) === 0) {
+          return { type: "equations", eqText: "x ÷ " + q + " = " + x, answer: dividend };
+        }
+        return { type: "equations", eqText: dividend + " ÷ x = " + q, answer: x };
+      }
+
+      function generateProblemForBlock(index) {
+        if (selectedBlock === "compare") {
+          return generateCompareProblem(index);
+        }
+        if (selectedBlock === "equations") {
+          return generateEquationProblem(index);
+        }
+        return generateArithmeticProblem();
+      }
+
+      function hasMeaningfulValue(rawValue) {
+        return typeof rawValue === "string" && rawValue.trim().length > 0;
+      }
+
+      function parseNumberValue(rawValue) {
+        if (!hasMeaningfulValue(rawValue)) return null;
+        const trimmed = rawValue.trim();
+        if (!/^\d+$/.test(trimmed)) return NaN;
+        return Number(trimmed);
+      }
+
+      function formatTime(totalSec) {
+        const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+        const secs = String(totalSec % 60).padStart(2, "0");
+        return mins + ":" + secs;
+      }
+
+      function startTimerIfNeeded() {
+        if (timerStarted || isChecked) return;
+        timerStarted = true;
+        timerInterval = setInterval(function () {
+          elapsedSeconds += 1;
+          timerBadge.textContent = formatTime(elapsedSeconds);
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+
+      function getConfiguredAccessKeys() {
+        if (!Array.isArray(WEB3FORMS_ACCESS_KEYS)) return [];
+        return WEB3FORMS_ACCESS_KEYS
+          .filter(function (k) { return typeof k === "string" && k.trim().length > 0; })
+          .map(function (k) { return k.trim(); });
+      }
+
+      function isMailGatewayConfigured() {
+        return (
+          getConfiguredAccessKeys().length > 0 &&
+          typeof WEB3FORMS_ENDPOINT === "string" &&
+          WEB3FORMS_ENDPOINT.trim().length > 0
+        );
+      }
+
+      function buildMailMessage(correctCount) {
+        const blockName = BLOCK_LABELS[selectedBlock] || "Примеры";
+        const opsInfo = getActiveOps().map(opSymbol).join(" ");
+        const timeText = formatTime(elapsedSeconds);
+        let noteText = "Можно спокойно повторить ошибки и попробовать ещё раз.";
+        if (correctCount === TOTAL_PROBLEMS) {
+          noteText = "Всё решено верно — можно порадовать маленькой вкусняшкой!";
+        } else if (correctCount >= Math.ceil(TOTAL_PROBLEMS * 0.75)) {
+          noteText = "Хороший результат — отличный повод похвалить за старание.";
+        }
+
+        return [
+          "Математический тренажёр (" + CHILD_NAME + ")",
+          "• Ученик: " + CHILD_NAME,
+          "• Блок: " + blockName,
+          "• Уровень: " + GRADE_CONFIGS[selectedGrade].label,
+          "• Действия: " + opsInfo,
+          "• Результат: " + correctCount + " из " + TOTAL_PROBLEMS + " (монет: " + correctCount + ")",
+          "• Время: " + timeText,
+          "• Идея: " + noteText
+        ].join("\n");
+      }
+
+      async function sendSingleKeyReport(accessKey, correctCount) {
+        const blockName = BLOCK_LABELS[selectedBlock] || "Примеры";
+        const payload = {
+          access_key: accessKey,
+          subject: "Тренажёр счёта (" + CHILD_NAME + ") [" + blockName + "]: " + correctCount + " из " + TOTAL_PROBLEMS + " (" + GRADE_CONFIGS[selectedGrade].label + ")",
+          from_name: "Тренажёр счёта — " + CHILD_NAME,
+          message: buildMailMessage(correctCount)
+        };
+
+        const retryDelaysMs = [0, 2000, 4000];
+
+        for (let attempt = 0; attempt < retryDelaysMs.length; attempt++) {
+          if (retryDelaysMs[attempt] > 0) {
+            await sleep(retryDelaysMs[attempt]);
+          }
+
+          try {
+            const response = await fetchWithTimeout(
+              WEB3FORMS_ENDPOINT,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "Accept": "application/json"
+                },
+                body: JSON.stringify(payload)
+              },
+              REPORT_TIMEOUT_MS
+            );
+
+            const data = await response.json().catch(function () {
+              return null;
+            });
+
+            if (response.ok && data && data.success) {
+              return true;
+            }
+          } catch (e) {
+            // Ошибка соединения или таймаут — переходим к следующей попытке
+          }
+        }
+
+        return false;
+      }
+
+      async function sendMailReport(correctCount) {
+        if (isSendingReport) return;
+
+        if (reportSentForSession) {
+          setReportStatus("Отчёт отправлен на почту", "success");
+          return;
+        }
+
+        if (!isMailGatewayConfigured() || typeof fetch !== "function") {
+          setReportStatus("Не удалось отправить отчёт (не настроен шлюз)", "error");
+          return;
+        }
+
+        const keys = getConfiguredAccessKeys();
+        isSendingReport = true;
+        setReportStatus("Отправка отчёта на почту...", "loading");
+
+        try {
+          const results = await Promise.all(
+            keys.map(function (key) {
+              return sendSingleKeyReport(key, correctCount);
+            })
+          );
+
+          const successCount = results.filter(Boolean).length;
+
+          if (successCount === keys.length) {
+            reportSentForSession = true;
+            setReportStatus("Отчёт отправлен на почту", "success");
+          } else if (successCount > 0) {
+            reportSentForSession = true;
+            setReportStatus("Отчёт доставлен на часть адресов (" + successCount + " из " + keys.length + ")", "success");
+          } else {
+            reportSentForSession = false;
+            setReportStatus("Не удалось отправить отчёт (проверьте сеть)", "error");
+          }
+        } finally {
+          isSendingReport = false;
+        }
+      }
+
+      function resetGame() {
+        stopTimer();
+        problems = [];
+        for (let i = 0; i < TOTAL_PROBLEMS; i++) {
+          problems.push(generateProblemForBlock(i));
+        }
+        answers = new Array(TOTAL_PROBLEMS).fill("");
+        lockedSteps = new Array(TOTAL_PROBLEMS).fill(false);
+        currentStep = 0;
+        isChecked = false;
+        isAdvancing = false;
+        reportSentForSession = false;
+        isSendingReport = false;
+        timerStarted = false;
+        elapsedSeconds = 0;
+
+        const blockName = BLOCK_LABELS[selectedBlock] || "Примеры";
+        const opsInfo = getActiveOps().map(opSymbol).join(" ");
+        modeSubtitle.textContent = CHILD_NAME + " · Блок: " + blockName + " · " + GRADE_CONFIGS[selectedGrade].label + " · Действия: " + opsInfo;
+        timerBadge.textContent = "00:00";
+        setReportStatus("", "idle");
+        resultBox.classList.remove("visible");
+        render(false);
+        if (gameScreen.classList.contains("active")) {
+          focusCurrentInput(false);
+        }
+      }
+
+      function scrollElementIntoViewSmooth(el) {
+        if (!el) return;
+        try {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        } catch (e) {
+          try {
+            el.scrollIntoView();
+          } catch (err) {}
+        }
+      }
+
+      function scrollStepAndActionsIntoView(stepIndex) {
+        const cardEl = document.getElementById("card-" + stepIndex);
+        if (cardEl) {
+          scrollElementIntoViewSmooth(cardEl);
+        }
+        if (stepIndex === TOTAL_PROBLEMS - 1) {
+          setTimeout(function () {
+            const checkBtn = document.getElementById("checkBtn");
+            if (checkBtn) {
+              scrollElementIntoViewSmooth(checkBtn);
+            }
+          }, 180);
+        }
+      }
+
+      function focusCurrentInput(shouldScroll) {
+        setTimeout(function () {
+          const input = document.getElementById("input-" + currentStep);
+          if (shouldScroll) {
+            scrollStepAndActionsIntoView(currentStep);
+          }
+          if (input && !input.disabled) {
+            try {
+              input.focus({ preventScroll: Boolean(shouldScroll) });
+            } catch (e) {
+              try {
+                input.focus();
+              } catch (err) {}
+            }
+          }
+        }, 50);
+      }
+
+      function handleInputChange(index, value) {
+        if (isChecked || isAdvancing || index !== currentStep || lockedSteps[index]) return;
+
+        answers[index] = value;
+
+        if (hasMeaningfulValue(value)) {
+          startTimerIfNeeded();
+        }
+
+        if (index === TOTAL_PROBLEMS - 1) {
+          updateCheckButtonState();
+        }
+      }
+
+      function commitStepIfReady(index) {
+        if (isChecked || isAdvancing || index !== currentStep || lockedSteps[index]) return false;
+
+        const val = answers[index];
+        if (!hasMeaningfulValue(val)) {
+          if (index === TOTAL_PROBLEMS - 1) {
+            updateCheckButtonState();
+          }
+          return false;
+        }
+
+        startTimerIfNeeded();
+
+        if (index < TOTAL_PROBLEMS - 1) {
+          isAdvancing = true;
+          lockedSteps[index] = true;
+          currentStep = index + 1;
+          render(true);
+          isAdvancing = false;
+          focusCurrentInput(true);
+          return true;
+        } else {
+          updateCheckButtonState();
+          scrollStepAndActionsIntoView(index);
+          return true;
+        }
+      }
+
+      function handleCompareSelect(index, sign) {
+        if (isChecked || isAdvancing || index !== currentStep || lockedSteps[index]) return;
+        answers[index] = sign;
+        startTimerIfNeeded();
+
+        if (index < TOTAL_PROBLEMS - 1) {
+          isAdvancing = true;
+          lockedSteps[index] = true;
+          currentStep = index + 1;
+          render(true);
+          isAdvancing = false;
+          focusCurrentInput(true);
+        } else {
+          render(false);
+          updateCheckButtonState();
+          scrollStepAndActionsIntoView(index);
+        }
+      }
+
+      function updateCheckButtonState() {
+        const checkBtn = document.getElementById("checkBtn");
+        if (!checkBtn) return;
+        const lastHasValue = hasMeaningfulValue(answers[TOTAL_PROBLEMS - 1]);
+        checkBtn.disabled = !lastHasValue || isChecked;
+      }
+
+      function isAnswerCorrect(problem, rawAnswer) {
+        if (!hasMeaningfulValue(rawAnswer)) return false;
+        if (problem.type === "compare") {
+          return rawAnswer.trim() === problem.answer;
+        }
+        return parseNumberValue(rawAnswer) === problem.answer;
+      }
+
+      function checkAnswers() {
+        if (isChecked) return;
+        if (!hasMeaningfulValue(answers[TOTAL_PROBLEMS - 1])) return;
+
+        isChecked = true;
+        lockedSteps = new Array(TOTAL_PROBLEMS).fill(true);
+        stopTimer();
+
+        let correctCount = 0;
+        for (let idx = 0; idx < problems.length; idx++) {
+          if (isAnswerCorrect(problems[idx], answers[idx])) {
+            correctCount += 1;
+          }
+        }
+
+        render(false);
+
+        const blockName = BLOCK_LABELS[selectedBlock] || "Примеры";
+        resultBox.classList.add("visible");
+        resultTitle.textContent = "Результат (" + CHILD_NAME + "): " + correctCount + " из " + TOTAL_PROBLEMS + " (" + blockName + ", " + GRADE_CONFIGS[selectedGrade].label + ")";
+        resultText.textContent =
+          "Заработано монет: " + correctCount + " из 12 · Время: " + formatTime(elapsedSeconds) + ". " +
+          (correctCount === TOTAL_PROBLEMS
+            ? "Отличная работа! Все задания выполнены верно."
+            : "Проверь задания, отмеченные красным, и попробуй ещё раз.");
+
+        sendMailReport(correctCount);
+
+        setTimeout(function () {
+          scrollElementIntoViewSmooth(resultBox);
+        }, 60);
+      }
+
+      function render(shouldScrollToCurrent) {
+        progressBadge.textContent = isChecked
+          ? "Проверка завершена"
+          : "Задание " + (currentStep + 1) + " из " + TOTAL_PROBLEMS;
+
+        cardsContainer.innerHTML = "";
+
+        for (let i = 0; i <= currentStep; i++) {
+          const p = problems[i];
+          const card = document.createElement("div");
+          card.id = "card-" + i;
+          card.className = "card";
+
+          const isRight = isAnswerCorrect(p, answers[i]);
+          let statusText = "";
+          if (isChecked) {
+            card.classList.add(isRight ? "correct" : "wrong");
+            statusText = isRight ? "Верно" : "Ошибка";
+          } else if (i < currentStep || lockedSteps[i]) {
+            card.classList.add("locked");
+            statusText = "Зафиксировано";
+          } else {
+            card.classList.add("active");
+            statusText = "Текущее задание";
+          }
+
+          const isDisabled = isChecked || lockedSteps[i] || i !== currentStep;
+          const stepHintText = i < TOTAL_PROBLEMS - 1
+            ? "Подтверди введенное значение или перейди к следующему примеру"
+            : "Подтверди введенное значение";
+          const hintHtml = (!isDisabled && p.type !== "compare")
+            ? '<div class="step-hint">' + escapeHtml(stepHintText) + "</div>"
+            : "";
+          const expectedHtml = (isChecked && !isRight)
+            ? '<div class="expected-hint">Правильный ответ: ' + escapeHtml(String(p.answer)) + "</div>"
+            : "";
+
+          if (p.type === "compare") {
+            const chosen = answers[i] || "";
+            const signs = ["<", ">", "="];
+            const buttonsHtml = signs.map(function (sign) {
+              const activeClass = chosen === sign ? "cmp-btn selected" : "cmp-btn";
+              return '<button type="button" class="' + activeClass + '" data-cmp="' + sign + '" ' + (isDisabled ? "disabled" : "") + ">" + sign + "</button>";
+            }).join("");
+
+            card.innerHTML =
+              '<div class="card-top"><span>Задание ' + (i + 1) + '</span><span>' + statusText + '</span></div>' +
+              '<div class="problem-col">' +
+                '<div class="expression">' +
+                  '<span>' + escapeHtml(p.leftText) + '</span>' +
+                  '<span class="cmp-slot ' + (chosen ? "filled" : "") + '">' + (chosen ? escapeHtml(chosen) : "?") + '</span>' +
+                  '<span>' + escapeHtml(p.rightText) + '</span>' +
+                '</div>' +
+                '<div class="cmp-choices" id="cmp-' + i + '">' + buttonsHtml + '</div>' +
+              '</div>' +
+              expectedHtml;
+
+            cardsContainer.appendChild(card);
+
+            const cmpGroup = document.getElementById("cmp-" + i);
+            if (cmpGroup && !isDisabled) {
+              cmpGroup.addEventListener("click", function (e) {
+                const btn = e.target.closest ? e.target.closest(".cmp-btn") : null;
+                if (btn) {
+                  handleCompareSelect(i, btn.getAttribute("data-cmp"));
+                }
+              });
+            }
+          } else if (p.type === "equations") {
+            card.innerHTML =
+              '<div class="card-top"><span>Задание ' + (i + 1) + '</span><span>' + statusText + '</span></div>' +
+              '<div class="problem-row">' +
+                '<div class="expression">' +
+                  '<span>' + escapeHtml(p.eqText) + '</span>' +
+                '</div>' +
+                '<input id="input-' + i + '" class="answer-input" type="text" inputmode="numeric" autocomplete="off" placeholder="x = ?" value="' + escapeHtml(answers[i]) + '" ' + (isDisabled ? "disabled" : "") + ' />' +
+              '</div>' +
+              hintHtml +
+              expectedHtml;
+
+            cardsContainer.appendChild(card);
+          } else {
+            card.innerHTML =
+              '<div class="card-top"><span>Задание ' + (i + 1) + '</span><span>' + statusText + '</span></div>' +
+              '<div class="problem-row">' +
+                '<div class="expression">' + p.leftHtml + '</div>' +
+                '<input id="input-' + i + '" class="answer-input" type="text" inputmode="numeric" autocomplete="off" placeholder="?" value="' + escapeHtml(answers[i]) + '" ' + (isDisabled ? "disabled" : "") + ' />' +
+              '</div>' +
+              hintHtml +
+              expectedHtml;
+
+            cardsContainer.appendChild(card);
+          }
+
+          if (p.type !== "compare") {
+            const inputEl = document.getElementById("input-" + i);
+            if (inputEl && !isDisabled) {
+              inputEl.addEventListener("input", function (e) {
+                handleInputChange(i, e.target.value);
+              });
+              inputEl.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  answers[i] = e.target.value;
+                  if (i < TOTAL_PROBLEMS - 1) {
+                    commitStepIfReady(i);
+                  } else if (hasMeaningfulValue(answers[i])) {
+                    checkAnswers();
+                  }
+                }
+              });
+              inputEl.addEventListener("blur", function (e) {
+                answers[i] = e.target.value;
+                if (i < TOTAL_PROBLEMS - 1) {
+                  commitStepIfReady(i);
+                } else {
+                  updateCheckButtonState();
+                }
+              });
+            }
+          }
+        }
+
+        if (!isChecked && currentStep < TOTAL_PROBLEMS - 1) {
+          const previewCard = document.createElement("div");
+          previewCard.className = "card preview";
+          const previewSymbol = opSymbol(getActiveOps()[0]);
+          previewCard.innerHTML =
+            '<div class="card-top"><span>Задание ' + (currentStep + 2) + '</span><span>Появится после ввода ответа</span></div>' +
+            '<div class="problem-row">' +
+              '<div class="expression">' +
+                '<span class="slot empty">000</span>' +
+                '<span class="slot empty">' + previewSymbol + '</span>' +
+                '<span class="slot empty">000</span>' +
+                '<span>=</span>' +
+              '</div>' +
+              '<span class="slot empty">000</span>' +
+            '</div>';
+          cardsContainer.appendChild(previewCard);
+        }
+
+        actionsContainer.innerHTML = "";
+
+        if (currentStep === TOTAL_PROBLEMS - 1 && !isChecked) {
+          const checkBtn = document.createElement("button");
+          checkBtn.id = "checkBtn";
+          checkBtn.type = "button";
+          checkBtn.className = "btn btn-check";
+          checkBtn.textContent = "Проверить ответы";
+          checkBtn.disabled = !hasMeaningfulValue(answers[TOTAL_PROBLEMS - 1]);
+          checkBtn.addEventListener("click", checkAnswers);
+          actionsContainer.appendChild(checkBtn);
+        }
+
+        if (isChecked) {
+          const restartBtn = document.createElement("button");
+          restartBtn.type = "button";
+          restartBtn.className = "btn btn-restart";
+          restartBtn.textContent = "Начать заново";
+          restartBtn.addEventListener("click", resetGame);
+          actionsContainer.appendChild(restartBtn);
+        }
+
+        if (shouldScrollToCurrent) {
+          scrollStepAndActionsIntoView(currentStep);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/"/g, "&quot;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function onGradeChanged(newGrade) {
+        selectedGrade = Number(newGrade);
+        selectedOps = GRADE_CONFIGS[selectedGrade].defaultOps.slice();
+        syncIntroSettingsUI();
+        showStartButtonAfterChoice();
+      }
+
+      function onBlockSelected(blockKey) {
+        if (!BLOCK_LABELS[blockKey]) return;
+        selectedBlock = blockKey;
+        syncIntroSettingsUI();
+        showStartButtonAfterChoice();
+      }
+
+      function onOpToggled(op) {
+        const idx = selectedOps.indexOf(op);
+        if (idx !== -1) {
+          if (selectedOps.length > 1) {
+            selectedOps = selectedOps.filter(function (item) {
+              return item !== op;
+            });
+          }
+        } else {
+          selectedOps.push(op);
+        }
+        syncIntroSettingsUI();
+        showStartButtonAfterChoice();
+      }
+
+      introGradeSelect.addEventListener("change", function (e) {
+        onGradeChanged(e.target.value);
+      });
+
+      introBlocksGroup.addEventListener("click", function (e) {
+        const btn = e.target.closest ? e.target.closest(".block-btn") : null;
+        if (btn) onBlockSelected(btn.getAttribute("data-block"));
+      });
+
+      introOpsGroup.addEventListener("click", function (e) {
+        const btn = e.target.closest ? e.target.closest(".op-btn") : null;
+        if (btn) onOpToggled(btn.getAttribute("data-op"));
+      });
+
+      startBtn.addEventListener("click", enterGameFromIntro);
+      homeBtn.addEventListener("click", returnToIntroMenu);
+
+      initGradeSelect();
+      syncIntroSettingsUI();
+      resetGame();
+      startIntroSequence();
+    })();
+  </script>
+</body>
+</html>
