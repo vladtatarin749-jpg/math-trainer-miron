@@ -180,7 +180,7 @@
       transform: translateY(0);
     }
 
-    /* Рабочий экран с фоном bg.jpg и лёгким затемнением */
+    /* Рабочий экран с фоном bg.jpg и плавным всплытием заданий */
     .game-screen {
       display: none;
       padding-bottom: 48px;
@@ -209,6 +209,19 @@
     .game-screen > * {
       position: relative;
       z-index: 1;
+    }
+
+    .tasks-float-stage {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .tasks-float-stage.revealed {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
     }
 
     .header {
@@ -759,27 +772,29 @@
     </section>
 
     <section class="game-screen" id="gameScreen">
-      <div class="header">
-        <div class="header-left">
-          <button type="button" class="home-btn" id="homeBtn" title="В главное меню" aria-label="В главное меню">🏠</button>
-          <h1 class="title">Тренажёр — Мирон</h1>
+      <div class="tasks-float-stage" id="tasksFloatStage">
+        <div class="header">
+          <div class="header-left">
+            <button type="button" class="home-btn" id="homeBtn" title="В главное меню" aria-label="В главное меню">🏠</button>
+            <h1 class="title">Тренажёр — Мирон</h1>
+          </div>
+          <div class="stats">
+            <div class="badge" id="progressBadge">Задание 1 из 12</div>
+            <div class="timer-badge" id="timerBadge">00:00</div>
+          </div>
         </div>
-        <div class="stats">
-          <div class="badge" id="progressBadge">Задание 1 из 12</div>
-          <div class="timer-badge" id="timerBadge">00:00</div>
+
+        <div class="mode-subtitle" id="modeSubtitle"></div>
+
+        <div class="cards" id="cardsContainer"></div>
+
+        <div class="actions" id="actionsContainer"></div>
+
+        <div class="result-box" id="resultBox">
+          <p class="result-title" id="resultTitle"></p>
+          <p class="result-text" id="resultText"></p>
+          <div id="reportStatus" class="report-status" data-state="idle" aria-live="polite"></div>
         </div>
-      </div>
-
-      <div class="mode-subtitle" id="modeSubtitle"></div>
-
-      <div class="cards" id="cardsContainer"></div>
-
-      <div class="actions" id="actionsContainer"></div>
-
-      <div class="result-box" id="resultBox">
-        <p class="result-title" id="resultTitle"></p>
-        <p class="result-text" id="resultText"></p>
-        <div id="reportStatus" class="report-status" data-state="idle" aria-live="polite"></div>
       </div>
     </section>
   </div>
@@ -790,6 +805,7 @@
       const TOTAL_PROBLEMS = 12;
       const INTRO_REVEAL_MS = 3200;
       const START_BTN_DELAY_MS = 350;
+      const BG_REVEAL_DELAY_MS = 1200;
 
       const WEB3FORMS_ACCESS_KEYS = ["9e208f76-f04a-4b1c-be17-e8d33b29d5f7"];
       const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
@@ -821,6 +837,7 @@
       let hasChosenOnIntro = false;
       let videoLoadFailed = false;
       let introRevealTimer = null;
+      let tasksRevealTimer = null;
       let soundEnabled = false;
 
       let problems = [];
@@ -845,6 +862,7 @@
       const startBtnStage = document.getElementById("startBtnStage");
       const startBtn = document.getElementById("startBtn");
       const gameScreen = document.getElementById("gameScreen");
+      const tasksFloatStage = document.getElementById("tasksFloatStage");
       const homeBtn = document.getElementById("homeBtn");
 
       const introGradeSelect = document.getElementById("introGradeSelect");
@@ -956,6 +974,28 @@
         } catch (e) {}
       }
 
+      function clearTasksRevealTimer() {
+        if (tasksRevealTimer) {
+          clearTimeout(tasksRevealTimer);
+          tasksRevealTimer = null;
+        }
+      }
+
+      function revealTasksAfterBgDelay(shouldFocusInput) {
+        clearTasksRevealTimer();
+        if (!tasksFloatStage) return;
+        tasksFloatStage.classList.remove("revealed");
+
+        tasksRevealTimer = setTimeout(function () {
+          tasksRevealTimer = null;
+          if (!gameScreen.classList.contains("active")) return;
+          tasksFloatStage.classList.add("revealed");
+          if (shouldFocusInput) {
+            focusCurrentInput(false);
+          }
+        }, BG_REVEAL_DELAY_MS);
+      }
+
       function initGradeSelect() {
         introGradeSelect.innerHTML = "";
         for (let g = 1; g <= 11; g++) {
@@ -1020,7 +1060,6 @@
           if (p && typeof p.then === "function") {
             p.then(function () {
               markVideoReady();
-              // Пробуем сразу включить звук, если среда позволяет; иначе включится при касании экрана
               coverVideo.muted = false;
               coverVideo.volume = 1;
               if (!coverVideo.paused && !coverVideo.muted) {
@@ -1048,9 +1087,14 @@
         introScreen.classList.add("hidden");
         gameScreen.classList.add("active");
         resetGame();
+        revealTasksAfterBgDelay(true);
       }
 
       function returnToIntroMenu() {
+        clearTasksRevealTimer();
+        if (tasksFloatStage) {
+          tasksFloatStage.classList.remove("revealed");
+        }
         resetGame();
         gameScreen.classList.remove("active");
         appRoot.classList.add("intro-mode");
@@ -1502,7 +1546,7 @@
         setReportStatus("", "idle");
         resultBox.classList.remove("visible");
         render(false);
-        if (gameScreen.classList.contains("active")) {
+        if (gameScreen.classList.contains("active") && tasksFloatStage && tasksFloatStage.classList.contains("revealed")) {
           focusCurrentInput(false);
         }
       }
