@@ -1,0 +1,87 @@
+name: Build Math Trainer APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Inject Telegram secrets into index.html
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+          import os
+
+          html_path = Path("www/index.html")
+          if not html_path.exists():
+              raise FileNotFoundError("Не найден файл www/index.html")
+
+          content = html_path.read_text(encoding="utf-8")
+          content = content.replace("__TG_BOT_TOKEN__", os.environ.get("TG_BOT_TOKEN", "").strip())
+          content = content.replace("__TG_CHAT_ID__", os.environ.get("TG_CHAT_ID", "").strip())
+          html_path.write_text(content, encoding="utf-8")
+          EOF
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies and sync Capacitor Android
+        run: |
+          if [ -f "package-lock.json" ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+          npx cap sync android
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build debug APK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          elif [ -f "./android/gradlew" ]; then
+            cd android
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            echo "Gradle wrapper не найден — проверьте путь к Android-проекту в репозитории"
+            exit 1
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: math-trainer-debug-apk
+          path: "**/*.apk"
