@@ -13,7 +13,7 @@
     body {
       margin: 0;
       padding: 16px;
-      background: #f3f6fb;
+      background: #0f172a;
       color: #1e293b;
       display: flex;
       justify-content: center;
@@ -29,65 +29,134 @@
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
       align-self: flex-start;
       position: relative;
-      overflow: hidden;
     }
 
-    /* Экран-обложка */
+    .app.intro-mode {
+      background: #0f172a;
+      padding: 0;
+      max-width: none;
+      width: 100vw;
+      min-height: 100vh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    /* Полноэкранная заставка */
     .intro-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #0f172a;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       text-align: center;
-      gap: 16px;
-      padding: 8px 0 4px;
+      padding: 20px;
+      z-index: 50;
+      overflow-y: auto;
     }
 
     .intro-screen.hidden {
       display: none;
     }
 
-    .intro-title {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 800;
-      color: #0f172a;
-    }
-
-    .media-box {
+    .intro-video-stage {
+      position: fixed;
+      inset: 0;
       width: 100%;
-      max-width: 360px;
-      border-radius: 16px;
-      overflow: hidden;
-      background: #f1f5f9;
-      border: 2px solid #e2e8f0;
+      height: 100%;
+      background: #0f172a;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 160px;
-      padding: 8px;
       cursor: pointer;
     }
 
-    .media-box video {
-      display: block;
+    .intro-video-stage video {
       width: 100%;
-      max-height: 260px;
+      height: 100%;
       object-fit: cover;
-      border-radius: 10px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .intro-video-stage video.ready {
+      opacity: 1;
+    }
+
+    .intro-video-stage video::-webkit-media-controls,
+    .intro-video-stage video::-webkit-media-controls-enclosure,
+    .intro-video-stage video::-webkit-media-controls-panel,
+    .intro-video-stage video::-webkit-media-controls-start-playback-button {
+      display: none !important;
+      -webkit-appearance: none;
+    }
+
+    .intro-overlay-top {
+      position: fixed;
+      top: 18px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .intro-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      text-align: left;
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      flex-shrink: 0;
+    }
+
+    .intro-controls-layer {
+      position: relative;
+      z-index: 60;
+      width: 100%;
+      max-width: 520px;
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .media-fallback {
       font-size: 14px;
       font-weight: 600;
-      color: #64748b;
+      color: #cbd5e1;
       padding: 16px;
+      z-index: 55;
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 12px;
     }
 
     .reveal-stage {
       width: 100%;
       display: none;
       opacity: 0;
-      transform: translateY(-10px);
+      transform: translateY(10px);
       transition: opacity 0.4s ease, transform 0.4s ease;
     }
 
@@ -101,7 +170,7 @@
       width: 100%;
       display: none;
       opacity: 0;
-      transform: translateY(-10px);
+      transform: translateY(10px);
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
@@ -111,7 +180,7 @@
       transform: translateY(0);
     }
 
-    /* Рабочий экран с фоном bg.jpg */
+    /* Рабочий экран с фоном bg.jpg и лёгким затемнением */
     .game-screen {
       display: none;
       padding-bottom: 48px;
@@ -128,7 +197,7 @@
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(243, 246, 251, 0.82), rgba(243, 246, 251, 0.88)),
+        linear-gradient(rgba(15, 23, 42, 0.28), rgba(15, 23, 42, 0.34)),
         url("bg.jpg");
       background-size: cover;
       background-position: center;
@@ -149,7 +218,7 @@
       gap: 12px;
       margin-bottom: 14px;
       padding: 12px 14px;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       border-radius: 16px;
       border: 1px solid #e2e8f0;
       flex-wrap: wrap;
@@ -196,11 +265,11 @@
     .mode-subtitle {
       font-size: 13px;
       font-weight: 700;
-      color: #334155;
+      color: #1e293b;
       margin-bottom: 14px;
       padding: 8px 12px;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.92);
       border: 1px solid #e2e8f0;
     }
 
@@ -230,7 +299,7 @@
     }
 
     .settings-panel {
-      background: #f8fafc;
+      background: rgba(248, 250, 252, 0.95);
       border: 1px solid #e2e8f0;
       border-radius: 16px;
       padding: 14px;
@@ -238,6 +307,7 @@
       flex-direction: column;
       gap: 12px;
       text-align: left;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
     }
 
     .settings-row {
@@ -360,15 +430,15 @@
     }
 
     .card.locked {
-      background: rgba(248, 250, 252, 0.94);
+      background: rgba(248, 250, 252, 0.95);
       border-color: #cbd5e1;
     }
 
     .card.preview {
       border-style: dashed;
       border-color: #cbd5e1;
-      background: rgba(250, 250, 250, 0.88);
-      opacity: 0.85;
+      background: rgba(250, 250, 250, 0.9);
+      opacity: 0.88;
     }
 
     .card.correct {
@@ -553,6 +623,7 @@
     .btn-start {
       background: #2563eb;
       color: #ffffff;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.45);
     }
 
     .btn-check {
@@ -630,46 +701,60 @@
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="app intro-mode" id="appRoot">
     <section class="intro-screen" id="introScreen">
-      <h1 class="intro-title">Математический тренажёр Мирона</h1>
-
-      <div class="media-box" id="introMediaBox">
-        <video id="coverVideo" src="cover.mp4" autoplay muted playsinline preload="auto"></video>
+      <div class="intro-video-stage" id="introVideoStage">
+        <video
+          id="coverVideo"
+          src="cover.mp4"
+          autoplay
+          muted
+          playsinline
+          disablePictureInPicture
+          controlsList="nodownload noplaybackrate noremoteplayback"
+          preload="auto"
+        ></video>
       </div>
 
-      <div class="reveal-stage" id="introSettingsStage">
-        <div class="settings-panel">
-          <div class="settings-row">
-            <label class="settings-label" for="introGradeSelect">Класс:</label>
-            <select class="grade-select" id="introGradeSelect"></select>
-          </div>
+      <div class="intro-overlay-top">
+        <h1 class="intro-title">Тренажёр Мирона</h1>
+        <button type="button" class="sound-btn" id="soundToggleBtn">🔇 Включить звук</button>
+      </div>
 
-          <div class="settings-col">
-            <span class="settings-label">Блок заданий (12 штук):</span>
-            <div class="blocks-grid" id="introBlocksGroup">
-              <button type="button" class="block-btn" data-block="problems">1. Примеры</button>
-              <button type="button" class="block-btn" data-block="compare">2. Сравнение (&lt;, &gt;, =)</button>
-              <button type="button" class="block-btn" data-block="equations">3. Уравнения (X)</button>
+      <div class="intro-controls-layer">
+        <div class="reveal-stage" id="introSettingsStage">
+          <div class="settings-panel">
+            <div class="settings-row">
+              <label class="settings-label" for="introGradeSelect">Класс:</label>
+              <select class="grade-select" id="introGradeSelect"></select>
             </div>
-          </div>
 
-          <div class="settings-row" id="introOpsRow">
-            <span class="settings-label">Действия:</span>
-            <div class="ops-group" id="introOpsGroup">
-              <button type="button" class="op-btn" data-op="+">+</button>
-              <button type="button" class="op-btn" data-op="-">−</button>
-              <button type="button" class="op-btn" data-op="*">×</button>
-              <button type="button" class="op-btn" data-op="/">÷</button>
+            <div class="settings-col">
+              <span class="settings-label">Блок заданий (12 штук):</span>
+              <div class="blocks-grid" id="introBlocksGroup">
+                <button type="button" class="block-btn" data-block="problems">1. Примеры</button>
+                <button type="button" class="block-btn" data-block="compare">2. Сравнение (&lt;, &gt;, =)</button>
+                <button type="button" class="block-btn" data-block="equations">3. Уравнения (X)</button>
+              </div>
             </div>
-          </div>
 
-          <p class="grade-desc" id="introGradeDesc"></p>
+            <div class="settings-row" id="introOpsRow">
+              <span class="settings-label">Действия:</span>
+              <div class="ops-group" id="introOpsGroup">
+                <button type="button" class="op-btn" data-op="+">+</button>
+                <button type="button" class="op-btn" data-op="-">−</button>
+                <button type="button" class="op-btn" data-op="*">×</button>
+                <button type="button" class="op-btn" data-op="/">÷</button>
+              </div>
+            </div>
+
+            <p class="grade-desc" id="introGradeDesc"></p>
+          </div>
         </div>
-      </div>
 
-      <div class="start-stage" id="startBtnStage">
-        <button type="button" class="btn btn-start" id="startBtn">Начать</button>
+        <div class="start-stage" id="startBtnStage">
+          <button type="button" class="btn btn-start" id="startBtn">Начать</button>
+        </div>
       </div>
     </section>
 
@@ -703,11 +788,9 @@
     (function () {
       const CHILD_NAME = "Мирон";
       const TOTAL_PROBLEMS = 12;
-      const INTRO_REVEAL_MS = 3000;
+      const INTRO_REVEAL_MS = 3200;
       const START_BTN_DELAY_MS = 350;
 
-      // При необходимости можно добавить второй ключ через запятую:
-      // const WEB3FORMS_ACCESS_KEYS = ["9e208f76-f04a-4b1c-be17-e8d33b29d5f7", "второй_ключ"];
       const WEB3FORMS_ACCESS_KEYS = ["9e208f76-f04a-4b1c-be17-e8d33b29d5f7"];
       const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
       const REPORT_TIMEOUT_MS = 12000;
@@ -738,6 +821,7 @@
       let hasChosenOnIntro = false;
       let videoLoadFailed = false;
       let introRevealTimer = null;
+      let soundEnabled = false;
 
       let problems = [];
       let answers = [];
@@ -752,9 +836,11 @@
       let timerInterval = null;
       let elapsedSeconds = 0;
 
+      const appRoot = document.getElementById("appRoot");
       const introScreen = document.getElementById("introScreen");
-      const introMediaBox = document.getElementById("introMediaBox");
+      const introVideoStage = document.getElementById("introVideoStage");
       const coverVideo = document.getElementById("coverVideo");
+      const soundToggleBtn = document.getElementById("soundToggleBtn");
       const introSettingsStage = document.getElementById("introSettingsStage");
       const startBtnStage = document.getElementById("startBtnStage");
       const startBtn = document.getElementById("startBtn");
@@ -802,23 +888,58 @@
         }
       }
 
-      if (coverVideo) {
-        coverVideo.addEventListener("error", function () {
-          videoLoadFailed = true;
-          introMediaBox.innerHTML = '<div class="media-fallback">Видео cover.mp4 не найдено в www/cover.mp4</div>';
+      function updateSoundButtonUI() {
+        if (!soundToggleBtn) return;
+        soundToggleBtn.textContent = soundEnabled ? "🔊 Звук включён" : "🔇 Включить звук";
+      }
+
+      function enableIntroSound() {
+        if (!coverVideo || videoLoadFailed) return;
+        try {
+          coverVideo.muted = false;
+          coverVideo.volume = 1;
+          soundEnabled = true;
+          updateSoundButtonUI();
+          if (coverVideo.paused) {
+            coverVideo.play().catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function toggleIntroSound() {
+        if (!coverVideo || videoLoadFailed) return;
+        try {
+          if (soundEnabled) {
+            coverVideo.muted = true;
+            soundEnabled = false;
+          } else {
+            coverVideo.muted = false;
+            coverVideo.volume = 1;
+            soundEnabled = true;
+            if (coverVideo.paused) {
+              coverVideo.play().catch(function () {});
+            }
+          }
+          updateSoundButtonUI();
+        } catch (e) {}
+      }
+
+      function markVideoReady() {
+        if (!coverVideo || videoLoadFailed) return;
+        requestAnimationFrame(function () {
+          coverVideo.classList.add("ready");
         });
       }
 
-      function handleIntroTap() {
-        if (!coverVideo || videoLoadFailed) return;
-        try {
-          if (coverVideo.paused) {
-            coverVideo.play().catch(function () {});
-          } else if (coverVideo.muted) {
-            coverVideo.muted = false;
-            coverVideo.volume = 1;
-          }
-        } catch (e) {}
+      if (coverVideo) {
+        coverVideo.controls = false;
+        coverVideo.addEventListener("loadeddata", markVideoReady);
+        coverVideo.addEventListener("canplay", markVideoReady);
+        coverVideo.addEventListener("playing", markVideoReady);
+        coverVideo.addEventListener("error", function () {
+          videoLoadFailed = true;
+          introVideoStage.innerHTML = '<div class="media-fallback">Видео cover.mp4 не найдено в www/cover.mp4</div>';
+        });
       }
 
       function pauseIntroVideo() {
@@ -829,6 +950,9 @@
         if (!coverVideo || videoLoadFailed) return;
         try {
           coverVideo.pause();
+          coverVideo.muted = true;
+          soundEnabled = false;
+          updateSoundButtonUI();
         } catch (e) {}
       }
 
@@ -885,9 +1009,32 @@
       }
 
       function startIntroSequence() {
+        appRoot.classList.add("intro-mode");
+        updateSoundButtonUI();
+
         if (coverVideo && !videoLoadFailed) {
-          coverVideo.play().catch(function () {});
+          coverVideo.classList.remove("ready");
+          coverVideo.muted = true;
+          coverVideo.currentTime = 0;
+          const p = coverVideo.play();
+          if (p && typeof p.then === "function") {
+            p.then(function () {
+              markVideoReady();
+              // Пробуем сразу включить звук, если среда позволяет; иначе включится при касании экрана
+              coverVideo.muted = false;
+              coverVideo.volume = 1;
+              if (!coverVideo.paused && !coverVideo.muted) {
+                soundEnabled = true;
+                updateSoundButtonUI();
+              } else {
+                coverVideo.muted = true;
+                soundEnabled = false;
+                updateSoundButtonUI();
+              }
+            }).catch(function () {});
+          }
         }
+
         introRevealTimer = setTimeout(function () {
           pauseIntroVideo();
           introSettingsStage.classList.add("visible");
@@ -897,6 +1044,7 @@
 
       function enterGameFromIntro() {
         pauseIntroVideo();
+        appRoot.classList.remove("intro-mode");
         introScreen.classList.add("hidden");
         gameScreen.classList.add("active");
         resetGame();
@@ -905,9 +1053,16 @@
       function returnToIntroMenu() {
         resetGame();
         gameScreen.classList.remove("active");
+        appRoot.classList.add("intro-mode");
         introScreen.classList.remove("hidden");
         introSettingsStage.classList.add("visible");
         startBtnStage.classList.add("visible");
+        if (coverVideo && !videoLoadFailed) {
+          try {
+            coverVideo.currentTime = 0;
+            coverVideo.classList.add("ready");
+          } catch (e) {}
+        }
         syncIntroSettingsUI();
         try {
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1710,7 +1865,11 @@
         showStartButtonAfterChoice();
       }
 
-      introMediaBox.addEventListener("click", handleIntroTap);
+      introVideoStage.addEventListener("click", enableIntroSound);
+      soundToggleBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        toggleIntroSound();
+      });
 
       introGradeSelect.addEventListener("change", function (e) {
         onGradeChanged(e.target.value);
