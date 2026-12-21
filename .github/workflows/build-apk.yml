@@ -19,25 +19,6 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Inject Telegram secrets into index.html
-        env:
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-        run: |
-          python3 - << 'EOF'
-          from pathlib import Path
-          import os
-
-          html_path = Path("www/index.html")
-          if not html_path.exists():
-              raise FileNotFoundError("Не найден файл www/index.html")
-
-          content = html_path.read_text(encoding="utf-8")
-          content = content.replace("__TG_BOT_TOKEN__", os.environ.get("TG_BOT_TOKEN", "").strip())
-          content = content.replace("__TG_CHAT_ID__", os.environ.get("TG_CHAT_ID", "").strip())
-          html_path.write_text(content, encoding="utf-8")
-          EOF
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -56,6 +37,48 @@ jobs:
           fi
 
           npx cap sync android
+
+      - name: Generate Android app icons from icon.png
+        run: |
+          if [ ! -f "icon.png" ]; then
+            echo "Файл icon.png не найден в корне репозитория"
+            exit 1
+          fi
+
+          python3 - << 'EOF'
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "Pillow"])
+          from PIL import Image
+
+          src = Image.open("icon.png").convert("RGBA")
+          bg_color = src.getpixel((0, 0))
+
+          res_root = Path("android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          for folder, px in sizes.items():
+              out_dir = res_root / folder
+              out_dir.mkdir(parents=True, exist_ok=True)
+
+              resized = src.resize((px, px), Image.Resampling.LANCZOS)
+              resized.save(out_dir / "ic_launcher.png")
+              resized.save(out_dir / "ic_launcher_round.png")
+              resized.save(out_dir / "ic_launcher_foreground.png")
+
+              bg_img = Image.new("RGBA", (px, px), bg_color)
+              bg_img.save(out_dir / "ic_launcher_background.png")
+
+          print("Иконки успешно сгенерированы во все папки mipmap-*")
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
